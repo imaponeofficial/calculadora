@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Alvos</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--surface:#0d1117;--surface2:#131922;--surface3:#1a2235;
+  --border:rgba(99,179,237,0.1);--border2:rgba(99,179,237,0.22);
+  --text:#cdd9f0;--muted:#546a8a;
+  --accent:#38bdf8;--accent2:#34d399;--warn:#fbbf24;--danger:#f87171;--purple:#a78bfa;
+  --mono:'Space Mono',monospace;--sans:'Outfit',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;line-height:1.6;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{max-width:780px;margin:0 auto;padding:1.5rem 1rem;position:relative;z-index:1}
+
+/* HEADER */
+header{margin-bottom:2rem}
+.logo{font-family:var(--sans);font-size:1.4rem;font-weight:800;color:#fff;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.subtitle{color:var(--muted);font-size:11px;margin-top:4px;font-family:var(--mono)}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem;margin-bottom:.85rem}
+.input-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-family:var(--mono)}
+.sec-title{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-bottom:.6rem;border-bottom:1px solid var(--border);margin-bottom:1rem;font-family:var(--mono)}
+
+/* INPUTS */
+.inp{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:12px;padding:11px 13px;outline:none;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+.inp::placeholder{color:var(--muted)}
+
+/* GRIDS */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.65rem}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.65rem}
+@media(max-width:560px){.row2{grid-template-columns:1fr}.row3{grid-template-columns:1fr 1fr}.row4{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.row3,.row4{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+
+/* TARGET CARDS */
+.target-block{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem;margin-bottom:.65rem;transition:border-color .2s}
+.target-block:hover{border-color:var(--border2)}
+.target-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.target-title{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--text)}
+.badge{display:inline-block;padding:2px 9px;border-radius:5px;font-size:10px;font-weight:700;font-family:var(--mono)}
+.badge-blue{background:rgba(56,189,248,.12);color:var(--accent);border:1px solid rgba(56,189,248,.2)}
+.badge-green{background:rgba(52,211,153,.12);color:var(--accent2);border:1px solid rgba(52,211,153,.2)}
+.badge-warn{background:rgba(251,191,36,.1);color:var(--warn);border:1px solid rgba(251,191,36,.2)}
+
+/* BUTTON */
+.btn{background:linear-gradient(135deg,var(--accent),#0ea5e9);border:none;border-radius:10px;color:#fff;font-family:var(--sans);font-size:14px;font-weight:700;padding:12px 24px;cursor:pointer;transition:opacity .2s,transform .1s;width:100%;letter-spacing:.02em}
+.btn:hover{opacity:.9}.btn:active{transform:scale(.98)}
+.btn-sm{background:var(--surface3);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:7px 14px;font-size:11px;cursor:pointer;font-family:var(--mono);transition:border-color .2s,color .2s;white-space:nowrap}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ERRO */
+.err-msg{font-size:11px;color:var(--danger);font-family:var(--mono);margin-top:.5rem;display:none}
+
+/* RESULTS — STAT PILLS */
+.stats-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.stat-pill{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.5rem .85rem;display:flex;gap:.4rem;align-items:center;font-size:12px}
+.stat-pill .num{font-weight:700;font-size:15px;font-family:var(--mono)}
+.stat-pill .lbl{color:var(--muted);font-family:var(--mono)}
+.c-accent{color:var(--accent)}.c-green{color:var(--accent2)}.c-warn{color:var(--warn)}.c-purple{color:var(--purple)}
+
+/* LEVEL RESULT CARDS */
+.level-results{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1rem}
+.level-res-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem;transition:border-color .2s}
+.level-res-card.l1{border-left:3px solid var(--accent)}
+.level-res-card.l2{border-left:3px solid var(--accent2)}
+.level-res-card.l3{border-left:3px solid var(--warn)}
+.level-res-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;flex-wrap:wrap;gap:.4rem}
+.level-res-name{font-family:var(--sans);font-size:13px;font-weight:600}
+.level-res-mult{font-family:var(--mono);font-size:18px;font-weight:700}
+.lm1{color:var(--accent)}.lm2{color:var(--accent2)}.lm3{color:var(--warn)}
+.level-res-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
+@media(max-width:460px){.level-res-grid{grid-template-columns:1fr 1fr}}
+.res-mini{background:var(--surface3);border-radius:7px;padding:.55rem .75rem}
+.res-mini .rl{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.res-mini .rv{font-size:13px;font-weight:700;font-family:var(--mono)}
+
+/* TOTAL CARD */
+.total-card{background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.total-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+.total-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:var(--mono);margin-bottom:4px}
+.total-val{font-family:var(--mono);font-size:22px;font-weight:700}
+.total-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.divider{border:none;border-top:1px solid var(--border);margin:.85rem 0}
+
+/* ALTERNATIVAS */
+.alt-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.65rem}
+@media(max-width:500px){.alt-grid{grid-template-columns:1fr}}
+.alt-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;text-align:center;transition:border-color .2s}
+.alt-card:hover{border-color:var(--border2)}
+.alt-card .al{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.alt-card .am{font-family:var(--mono);font-size:20px;font-weight:700}
+.alt-card .ap{font-family:var(--mono);font-size:12px;margin-top:2px}
+.alt-card .as{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:3px}
+
+/* HIDDEN */
+.hidden{display:none!important}
+
+footer{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);color:var(--muted);font-size:11px;font-family:var(--mono);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">◈</div>
+      Calculadora de Alvos
+    </div>
+    <div class="subtitle">análise de lucro por nível · solana trading</div>
+  </header>
+
+  <!-- CAPITAL E ENTRADA -->
+  <div class="card">
+    <div class="sec-title">Capital e entrada</div>
+    <div class="row2">
+      <div class="field">
+        <div class="input-label">Capital investido ($)</div>
+        <input class="inp" type="number" id="capital" value="10" min="0.01" step="any" placeholder="ex: 10">
+      </div>
+      <div class="field">
+        <div class="input-label">Market cap de entrada ($)</div>
+        <input class="inp" type="number" id="mcEntry" value="50000" min="1" step="any" placeholder="ex: 50000">
+      </div>
+    </div>
+  </div>
+
+  <!-- ALVOS -->
+  <div class="card">
+    <div class="sec-title">Alvos de saída</div>
+
+    <!-- NÍVEL 1 -->
+    <div class="target-block">
+      <div class="target-header">
+        <span class="target-title">Nível 1</span>
+        <span class="badge badge-blue">Alvo 1</span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="input-label">Market cap alvo ($)</div>
+          <input class="inp" type="number" id="mc1" value="500000" step="any" placeholder="ex: 500000">
+        </div>
+        <div class="field">
+          <div class="input-label">% da posição a vender</div>
+          <input class="inp" type="number" id="pct1" value="30" min="0" max="100" step="any" placeholder="30">
+        </div>
+      </div>
+    </div>
+
+    <!-- NÍVEL 2 -->
+    <div class="target-block">
+      <div class="target-header">
+        <span class="target-title">Nível 2</span>
+        <span class="badge badge-green">Alvo 2</span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="input-label">Market cap alvo ($)</div>
+          <input class="inp" type="number" id="mc2" value="2000000" step="any" placeholder="ex: 2000000">
+        </div>
+        <div class="field">
+          <div class="input-label">% da posição a vender</div>
+          <input class="inp" type="number" id="pct2" value="40" min="0" max="100" step="any" placeholder="40">
+        </div>
+      </div>
+    </div>
+
+    <!-- NÍVEL 3 -->
+    <div class="target-block">
+      <div class="target-header">
+        <span class="target-title">Nível 3</span>
+        <span class="badge badge-warn">Alvo 3</span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="input-label">Market cap alvo ($)</div>
+          <input class="inp" type="number" id="mc3" value="10000000" step="any" placeholder="ex: 10000000">
+        </div>
+        <div class="field">
+          <div class="input-label">% da posição a vender</div>
+          <input class="inp" type="number" id="pct3" value="30" min="0" max="100" step="any" placeholder="30">
+        </div>
+      </div>
+    </div>
+
+    <div class="err-msg" id="errMsg">⚠ A soma das porcentagens não pode ultrapassar 100%.</div>
+    <button class="btn" onclick="calcular()">Calcular</button>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="results" class="hidden">
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
+        <div class="sec-title" style="margin-bottom:0;border:none;padding:0">Resultado — estratégia parcial</div>
+      </div>
+
+      <!-- STATS RÁPIDOS -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- CARDS POR NÍVEL -->
+      <div class="level-results" id="levelResults"></div>
+
+      <!-- TOTAL -->
+      <div class="total-card">
+        <div class="total-label">Retorno total da estratégia</div>
+        <div class="total-inner">
+          <div>
+            <div class="total-val c-green" id="totalVal">—</div>
+            <div class="total-sub" id="totalSub">—</div>
+          </div>
+          <div style="text-align:right">
+            <div class="total-label">Lucro líquido</div>
+            <div class="total-val c-accent" id="totalProfit">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIVISOR -->
+      <div class="divider"></div>
+      <div class="input-label" style="margin-bottom:.75rem">Se tivesse saído com 100% em cada nível</div>
+      <div class="alt-grid" id="altGrid"></div>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>Calculadora de Alvos · Solana Trading</span>
+    <span>v1.0</span>
+  </footer>
+</div>
+
+<script>
+function fmt(v){
+  if(v>=1e9) return '$'+(v/1e9).toFixed(2)+'B';
+  if(v>=1e6) return '$'+(v/1e6).toFixed(2)+'M';
+  if(v>=1e3) return '$'+(v/1e3).toFixed(2)+'K';
+  return '$'+v.toFixed(2);
+}
+function fmtMC(v){
+  if(v>=1e9) return (v/1e9).toFixed(2)+'B';
+  if(v>=1e6) return (v/1e6).toFixed(2)+'M';
+  if(v>=1e3) return (v/1e3).toFixed(1)+'K';
+  return v.toFixed(0);
+}
+function fmtX(v){ return v.toFixed(2)+'x'; }
+function fmtPct(v){ return (v>=0?'+':'')+v.toFixed(1)+'%'; }
+
+const LEVEL_COLORS = ['c-accent','c-green','c-warn'];
+const LEVEL_MULT_CLS = ['lm1','lm2','lm3'];
+const LEVEL_CARD_CLS = ['l1','l2','l3'];
+const BADGE_CLS = ['badge-blue','badge-green','badge-warn'];
+const BADGE_LABELS = ['Alvo 1','Alvo 2','Alvo 3'];
+
+function calcular(){
+  const err = document.getElementById('errMsg');
+  err.style.display='none';
+
+  const capital = parseFloat(document.getElementById('capital').value)||0;
+  const mcEntry = parseFloat(document.getElementById('mcEntry').value)||0;
+  const mcs  = [parseFloat(document.getElementById('mc1').value)||0,
+                parseFloat(document.getElementById('mc2').value)||0,
+                parseFloat(document.getElementById('mc3').value)||0];
+  const pcts = [parseFloat(document.getElementById('pct1').value)||0,
+                parseFloat(document.getElementById('pct2').value)||0,
+                parseFloat(document.getElementById('pct3').value)||0];
+
+  if(capital<=0||mcEntry<=0||mcs.some(m=>m<=0)) return;
+  if(pcts.reduce((a,b)=>a+b,0)>100.001){
+    err.style.display='block'; return;
+  }
+
+  const mults  = mcs.map(mc=>mc/mcEntry);
+  const fracs  = pcts.map(p=>p/100);
+  const saidas = mults.map((m,i)=>capital*m*fracs[i]);   // $ recebido em cada nível
+  const custos = fracs.map(f=>capital*f);                 // custo de cada fatia
+  const lucros = saidas.map((s,i)=>s-custos[i]);          // lucro líquido por nível
+
+  const totalSaida  = saidas.reduce((a,b)=>a+b,0);
+  const totalCusto  = custos.reduce((a,b)=>a+b,0);
+  const totalLucro  = totalSaida-totalCusto;
+  const totalMult   = totalSaida/capital;
+  const pctTotal    = ((totalSaida/totalCusto)-1)*100;
+
+  // STATS PILLS
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-pill"><span class="num c-accent">${fmtX(mults[0])}</span><span class="lbl">nível 1</span></div>
+    <div class="stat-pill"><span class="num c-green">${fmtX(mults[1])}</span><span class="lbl">nível 2</span></div>
+    <div class="stat-pill"><span class="num c-warn">${fmtX(mults[2])}</span><span class="lbl">nível 3</span></div>
+    <div class="stat-pill"><span class="num c-purple">${fmtX(totalMult)}</span><span class="lbl">retorno total</span></div>
+  `;
+
+  // CARDS POR NÍVEL
+  document.getElementById('levelResults').innerHTML = [0,1,2].map(i=>`
+    <div class="level-res-card ${LEVEL_CARD_CLS[i]}">
+      <div class="level-res-top">
+        <div style="display:flex;align-items:center;gap:.6rem">
+          <span class="level-res-name">Nível ${i+1}</span>
+          <span class="badge ${BADGE_CLS[i]}">${BADGE_LABELS[i]}</span>
+        </div>
+        <span class="level-res-mult ${LEVEL_MULT_CLS[i]}">${fmtX(mults[i])}</span>
+      </div>
+      <div class="level-res-grid">
+        <div class="res-mini">
+          <div class="rl">MC alvo</div>
+          <div class="rv" style="color:var(--muted)">$${fmtMC(mcs[i])}</div>
+        </div>
+        <div class="res-mini">
+          <div class="rl">Venda (${pcts[i]}%)</div>
+          <div class="rv ${LEVEL_COLORS[i]}">${fmt(saidas[i])}</div>
+        </div>
+        <div class="res-mini">
+          <div class="rl">Lucro nível</div>
+          <div class="rv" style="color:var(--accent2)">+${fmt(lucros[i])}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // TOTAL
+  document.getElementById('totalVal').textContent = fmt(totalSaida);
+  document.getElementById('totalSub').textContent = `${fmtX(totalMult)} · ${fmtPct(pctTotal)} do capital investido`;
+  document.getElementById('totalProfit').textContent = '+'+fmt(totalLucro);
+
+  // ALTERNATIVAS 100%
+  document.getElementById('altGrid').innerHTML = [0,1,2].map(i=>{
+    const valTotal = capital*mults[i];
+    const lucroTotal = valTotal-capital;
+    return `
+      <div class="alt-card">
+        <div class="al">100% no nível ${i+1}</div>
+        <div class="am ${LEVEL_COLORS[i]}">${fmtX(mults[i])}</div>
+        <div class="ap" style="color:var(--accent2)">+${fmt(lucroTotal)}</div>
+        <div class="as">${fmt(valTotal)} total · MC $${fmtMC(mcs[i])}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('results').classList.remove('hidden');
+}
+
+// Auto-recalcular ao editar
+document.querySelectorAll('.inp').forEach(inp=>{
+  inp.addEventListener('input',()=>{
+    if(!document.getElementById('results').classList.contains('hidden')) calcular();
+  });
+});
+
+// Calcular na carga com os valores padrão
+window.addEventListener('load', calcular);
+</script>
+</body>
+</html>
